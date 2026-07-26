@@ -1,0 +1,5 @@
+# reMarkable 2. Unlike rm-agent, no `[build] target` default here: this repo
+# builds for two platforms in the same working copy (tablet daemon and macOS
+# host helper), so the target is always named explicitly on the command line.
+[target.armv7-unknown-linux-musleabihf]
+linker = "armv7-unknown-linux-musleabihf-gcc"

@@ -1,0 +1,44 @@
+[package]
+name = "rm-mouse"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "Turn an idle reMarkable 2 into a mouse/graphics tablet for a nearby computer"
+
+# The tablet's kernel has no USB HID gadget support (verified on-device:
+# `mkdir /sys/kernel/config/usb_gadget/g_ether/functions/hid.usb0` returns
+# ENOENT and there are no loadable gadget-function modules under
+# /lib/modules), so the tablet cannot present itself as a real USB mouse
+# without a custom kernel build. Instead the daemon streams pointer events
+# over the network and a tiny host-side helper injects them locally.
+#
+# One crate, two binaries, each a no-op stub off its own platform:
+#   rm-mouse-daemon -> tablet  (armv7-unknown-linux-musleabihf)
+#   rm-mouse-host   -> macOS   (native)
+
+[[bin]]
+name = "rm-mouse-daemon"
+path = "src/bin/daemon.rs"
+
+[[bin]]
+name = "rm-mouse-host"
+path = "src/bin/host.rs"
+
+[dependencies]
+
+# evdev reads plus the EVIOCGRAB ioctl (exclusive grab, so xochitl stops
+# seeing pen/touch the moment mouse mode is on). Pure FFI declarations —
+# no C code to build for the musl target.
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "0.2"
+
+# CGEvent posting on the host side.
+[target.'cfg(target_os = "macos")'.dependencies]
+# "highsierra" is what gates CGEventCreateScrollWheelEvent2 (pixel-unit
+# scrolling) in this crate — without it there is no scroll event at all.
+core-graphics = { version = "0.24", features = ["highsierra"] }
+
+[profile.release]
+opt-level = "z"
+lto = true
+strip = true

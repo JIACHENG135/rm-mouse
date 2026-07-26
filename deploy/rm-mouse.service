@@ -1,0 +1,14 @@
+[Unit]
+Description=rm-mouse: lend the tablet's digitizers to a nearby computer
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/home/root/rm-mouse-daemon
+Restart=always
+RestartSec=5
+# Reads /dev/input/event1 and event2, and takes an exclusive grab on both
+# only while mouse mode is on; nothing else on the device is touched.
+
+[Install]
+WantedBy=multi-user.target
