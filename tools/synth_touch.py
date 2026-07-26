@@ -67,6 +67,16 @@ def main():
     drag += up(0) + syn()
     files["drag.bin"] = drag
 
+    # The same drag in reverse, starting where the first one ended. Playing
+    # the two back to back should return the cursor exactly where it began,
+    # which is a check on the whole path — accel curve, sign conventions,
+    # and the host's position tracking — that needs no reference point.
+    back = down(0, 201, 600, 900) + syn()
+    for i in range(1, 11):
+        back += move(0, 600 - 20 * i, 900 - 10 * i) + syn()
+    back += up(0) + syn()
+    files["drag_back.bin"] = back
+
     # A quick, still touch: one left click.
     files["tap.bin"] = down(0, 300, 700, 900) + syn() + up(0) + syn()
 
