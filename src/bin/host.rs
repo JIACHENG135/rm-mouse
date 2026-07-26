@@ -54,6 +54,7 @@ mod host {
         right: bool,
         last_click: Option<(Instant, f64, f64, bool)>,
         click_state: i64,
+        last_post: Instant,
     }
 
     /// Union of every active display, so relative movement can roam onto a
@@ -88,7 +89,27 @@ mod host {
                 right: false,
                 last_click: None,
                 click_state: 1,
+                last_post: Instant::now(),
             })
+        }
+
+        /// Adopt wherever the cursor actually is, if it has been long
+        /// enough that something else could have moved it.
+        ///
+        /// Relative moves are applied to a position this program tracks
+        /// itself, and the real mouse or trackpad moves the cursor without
+        /// telling us — so after any pause, the first touch on the tablet
+        /// would otherwise teleport the cursor back to wherever the tablet
+        /// last left it. During a continuous drag the check costs nothing.
+        fn sync_if_stale(&mut self) {
+            if self.last_post.elapsed() < Duration::from_millis(150) {
+                return;
+            }
+            if let Ok(ev) = CGEvent::new(self.src.clone()) {
+                let p = ev.location();
+                self.x = p.x;
+                self.y = p.y;
+            }
         }
 
         fn post(&self, ty: CGEventType, button: CGMouseButton) {
@@ -135,9 +156,18 @@ mod host {
             self.x = x.clamp(x0, x1 - 1.0);
             self.y = y.clamp(y0, y1 - 1.0);
             self.moved();
+            self.last_post = Instant::now();
+        }
+
+        /// Relative move: the delta applies to wherever the cursor is now,
+        /// not to wherever this program last put it.
+        fn move_by(&mut self, dx: f64, dy: f64) {
+            self.sync_if_stale();
+            self.move_to(self.x + dx, self.y + dy);
         }
 
         fn button(&mut self, right: bool, down: bool) {
+            self.sync_if_stale();
             if down {
                 // Repeat clicks in the same spot escalate the click count.
                 self.click_state = match self.last_click {
@@ -166,6 +196,7 @@ mod host {
                     CGMouseButton::Left,
                 );
             }
+            self.last_post = Instant::now();
         }
 
         fn scroll(&self, dx: f32, dy: f32) {
@@ -281,10 +312,7 @@ mod host {
                         b.origin.y + y as f64 * b.size.height,
                     );
                 }
-                Msg::Rel { dx, dy } => {
-                    let (nx, ny) = (p.x + dx as f64, p.y + dy as f64);
-                    p.move_to(nx, ny);
-                }
+                Msg::Rel { dx, dy } => p.move_by(dx as f64, dy as f64),
                 Msg::Button { right, down } => p.button(right, down),
                 Msg::Scroll { dx, dy } => p.scroll(dx, dy),
                 Msg::Release => p.release_all(),
