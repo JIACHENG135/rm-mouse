@@ -193,6 +193,25 @@ mod host {
         }
     }
 
+    /// Reading the cursor position needs no permission, unlike moving it —
+    /// which makes `--where` a way to confirm the tablet is actually
+    /// driving the pointer without having to watch the screen.
+    fn print_position() {
+        match CGEventSource::new(CGEventSourceStateID::HIDSystemState)
+            .ok()
+            .and_then(|s| CGEvent::new(s).ok())
+        {
+            Some(ev) => {
+                let p = ev.location();
+                println!("{} {}", p.x, p.y);
+            }
+            None => {
+                eprintln!("could not read the cursor position");
+                std::process::exit(1);
+            }
+        }
+    }
+
     fn addr() -> String {
         let a = std::env::args().nth(1).unwrap_or_else(|| {
             std::env::var("RM_MOUSE_HOST").unwrap_or_else(|_| "10.0.0.166".to_string())
@@ -205,6 +224,10 @@ mod host {
     }
 
     pub fn run() {
+        if std::env::args().any(|a| a == "--where") {
+            print_position();
+            return;
+        }
         unsafe {
             if !CGPreflightPostEventAccess() {
                 eprintln!("rm-mouse-host needs Accessibility permission to move the cursor.");
