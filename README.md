@@ -41,6 +41,13 @@ digitizers grabbed with nowhere to send them. The same applies in reverse:
 if the link drops mid-drag, the daemon releases the grab and tells the host
 to drop any held button.
 
+## As a skill
+
+`skills/rm-mouse/` packages the install walkthrough, the troubleshooting
+order, the tuning knobs, and the porting notes as a Claude skill, so an agent
+can do the setup (including the Accessibility permission traps that make it
+look broken) without rediscovering any of it.
+
 ## Install
 
 On the tablet (needs the `rm` ssh alias, or pass a host):
