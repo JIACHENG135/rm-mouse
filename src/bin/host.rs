@@ -231,8 +231,10 @@ mod host {
         unsafe {
             if !CGPreflightPostEventAccess() {
                 eprintln!("rm-mouse-host needs Accessibility permission to move the cursor.");
-                eprintln!("Grant it to this terminal in System Settings > Privacy & Security >");
-                eprintln!("Accessibility, then run this again.");
+                eprintln!("System Settings > Privacy & Security > Accessibility, then restart it.");
+                eprintln!("The permission belongs to whatever launched this: the launchd agent");
+                eprintln!("grants {:?}, a shell session grants the terminal app.",
+                    std::env::current_exe().unwrap_or_default());
                 CGRequestPostEventAccess();
             }
         }
